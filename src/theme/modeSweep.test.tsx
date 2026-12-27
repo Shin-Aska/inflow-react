@@ -38,19 +38,24 @@ const ratio = (a: Rgba, b: Rgba) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const surfaceBehind = (el: Element, page: string): Rgba => {
-  const layers: Rgba[] = [];
-  for (let node: Element | null = el; node; node = node.parentElement) {
-    const bg = parse(getComputedStyle(node).backgroundColor);
-    if (bg && bg[3] > 0) layers.push(bg);
-  }
-  return layers.reverse().reduce((below, layer) => over(layer, below), fromHex(page));
-};
-
 const SKIPPED = '.Mui-disabled,[aria-disabled="true"],[disabled],pre,code,.code-block,[class*="visuallyHidden"]';
 const ICON = 'svg.MuiSvgIcon-root,[class*="material-icons"]';
 
 const lowContrast = (root: Element, page: string) => {
+  // Ancestors are shared by many labels and icons. Reuse their composite
+  // backgrounds only for this synchronous scan of one render and mode.
+  const surfaces = new Map<Element, Rgba>();
+  const pageColor = fromHex(page);
+  const surfaceBehind = (el: Element): Rgba => {
+    const cached = surfaces.get(el);
+    if (cached) return cached;
+    const below = el.parentElement ? surfaceBehind(el.parentElement) : pageColor;
+    const bg = parse(getComputedStyle(el).backgroundColor);
+    const surface = bg && bg[3] > 0 ? over(bg, below) : below;
+    surfaces.set(el, surface);
+    return surface;
+  };
+
   const found: string[] = [];
   root.querySelectorAll('*').forEach((el) => {
     if (el.closest(SKIPPED)) return;
@@ -60,7 +65,7 @@ const lowContrast = (root: Element, page: string) => {
     if (!isIcon && el.closest('svg')) return;
     const color = parse(getComputedStyle(el).color);
     if (!color) return;
-    const bg = surfaceBehind(el, page);
+    const bg = surfaceBehind(el);
     const result = ratio(over(color, bg), bg);
     const needed = isIcon ? 3 : 4.5;
     if (result < needed) found.push(`${isIcon ? 'icon' : `"${text.slice(0, 30)}"`} ${result.toFixed(2)}:1 (needs ${needed})`);
