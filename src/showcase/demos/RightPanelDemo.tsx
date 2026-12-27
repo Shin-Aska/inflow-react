@@ -152,7 +152,7 @@ const rightPanelSchema: PropSchema[] = [
   { name: 'hasUnsavedChanges', type: 'boolean' },
 ];
 
-export function RightPanelDemo() {
+function RightPanelPlayground() {
   const [open, setOpen] = useState(false);
   const [scenario, setScenario] = useState<RightPanelScenario>('assistant');
   const [mode, setMode] = useState<ThemedRightPanelMode>('push');
@@ -537,6 +537,14 @@ export function RightPanelDemo() {
           );
         }}
       </ThemedRightPanel>
+    </>
+  );
+}
+
+export function RightPanelDemo() {
+  return (
+    <>
+      <RightPanelPlayground />
 
       <Typography variant="h6" component="h3" sx={{ mt: 2 }}>Detail panel type</Typography>
       <CustomizationPlaygroundContext.Provider value={null}>

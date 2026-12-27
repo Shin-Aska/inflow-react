@@ -14,9 +14,8 @@ function selectCondition(panel: HTMLElement, label: string, option: string) {
   fireEvent.click(screen.getByRole('option', { name: option }));
 }
 
-vi.mock('ag-grid-react', () => ({
-  AgGridReact: () => <div data-testid="mock-grid" />,
-}));
+const renderGrid = vi.hoisted(() => vi.fn(() => <div data-testid="mock-grid" />));
+vi.mock('ag-grid-react', () => ({ AgGridReact: renderGrid }));
 
 describe('RightPanelDemo', () => {
   it('keeps a single page customization playground and a separate detail panel props section', () => {
@@ -76,7 +75,7 @@ describe('RightPanelDemo', () => {
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('create signal keeps the primary disabled until the mandatory field is filled', async () => {
+  it('enables Save Signal when the required name is filled without rerendering the bottom grid', async () => {
     renderWithInflow(<RightPanelDemo />);
 
     selectScenario('Create signal');
@@ -86,8 +85,12 @@ describe('RightPanelDemo', () => {
     expect(panel).toHaveStyle({ width: '520px' });
     expect(within(panel).getByRole('button', { name: 'Save Signal' })).toBeDisabled();
 
+    const grid = screen.getByTestId('mock-grid');
+    renderGrid.mockClear();
     fireEvent.change(within(panel).getByRole('textbox', { name: /Signal name/ }), { target: { value: 'Price drop' } });
     expect(within(panel).getByRole('button', { name: 'Save Signal' })).toBeEnabled();
+    expect(grid).toBeInTheDocument();
+    expect(renderGrid).not.toHaveBeenCalled();
   });
 
   it('create signal preserves the draft when returning from the assistant with the back arrow', async () => {
